@@ -9,8 +9,11 @@ const pageGroups = [
   { it: '/jose/', en: '/en/jose/', priority: '0.8', changefreq: 'monthly' },
   // Landing delle feste: a scadenza, va tolta dopo il 1° gennaio 2027 (vedi FesteContent.astro).
   { it: '/feste/', en: '/en/feste/', priority: '0.8', changefreq: 'weekly' },
-  // Landing dei panettoni (Limited Edition 2026): stagionale, va tolta a fine feste (vedi PanettoniContent.astro).
-  { it: '/panettoni/', en: '/en/panettoni/', priority: '0.8', changefreq: 'weekly' },
+  // /panettoni/ per ora è esclusa: è online solo come anteprima per il cliente
+  // (noindex, non linkata). Quando si pubblica, togliere `noindex` in
+  // PanettoniContent.astro e riaggiungere qui:
+  // { it: '/panettoni/', en: '/en/panettoni/', priority: '0.8', changefreq: 'weekly' },
+  // Stagionale (Limited Edition 2026): a fine feste va tolta.
 ];
 
 // /prenota/ è esclusa e ci resta: le prenotazioni sono su un'app a sé

@@ -24,6 +24,11 @@
  * Pagina stagionale: a fine feste va tolta (o rimandata a /jose) insieme alla
  * voce in src/pages/sitemap.xml.ts.
  *
+ * ANTEPRIMA: per ora è online solo per farla vedere al cliente, raggiungibile
+ * dall'indirizzo diretto: `noindex`, fuori dalla sitemap e senza link nel
+ * resto del sito. Per pubblicarla: togliere `noindex` qui sotto (su <Base>),
+ * riaggiungere la voce in sitemap.xml.ts ed eventualmente il link nella nav.
+ *
  * NB: il percorso NON deve iniziare con /prenota: nginx rimanda quel prefisso
  * all'app (vedi nginx.conf).
  */
@@ -335,6 +340,7 @@ const i18nForScript = JSON.stringify({
   ogImage="/images/link-preview-panettoni.jpg"
   schema={productSchema}
   lang={lang}
+  noindex
 >
   <Fragment slot="head">
     <link
