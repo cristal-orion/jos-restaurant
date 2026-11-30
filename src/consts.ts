@@ -19,3 +19,13 @@ export const PIENISSIMO_URL =
   'https://mqv9bou19i9twdl5va81fbt5e4ndsmyt.forms.pienissimo.pro/info-client?id=Fl7E3J';
 
 export const BOOKING_URL = BOOKING_APP_URL;
+
+/**
+ * Telefono della landing dei panettoni (/panettoni), alternativa al modulo.
+ *
+ * La prenotazione online va al pannello del ristorante
+ * (PUBLIC_CRM_URL → /api/public/preorder, sezione "Ordini Panettoni" di
+ * prenota.tenutavillaguerra.it): vedi PanettoniContent.astro.
+ */
+export const PANETTONI_PHONE = '+39 081 883 6298';
+export const PANETTONI_ORDER_URL = 'tel:+390818836298';

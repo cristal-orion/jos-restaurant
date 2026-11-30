@@ -72,6 +72,8 @@ const ogLocale = lang === 'en' ? 'en_US' : 'it_IT';
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
     />
+    <!-- Extra per pagina (font o script da caricare presto), es. la landing dei panettoni -->
+    <slot name="head" />
   </head>
   <body class={bodyClass}>
     <slot />
