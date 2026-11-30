@@ -136,10 +136,10 @@ const dict = {
       one: 'panettone',
       many: 'panettoni',
       empty: 'Nessun panettone scelto',
-      cta: 'Invia la prenotazione',
+      cta: 'Prenota e ritira',
       sending: 'Invio in corso…',
-      note: 'Il ritiro è da Josè, in Via Nazionale 414 a Torre del Greco. Preferisci telefonare?',
-      call: 'Chiamaci',
+      note: 'Il ritiro è da Josè, in Via Nazionale 414 a Torre del Greco.',
+      call: 'oppure chiama',
       bar: 'Prenota',
       form: {
         name: 'Nome e cognome',
@@ -247,10 +247,10 @@ const dict = {
       one: 'panettone',
       many: 'panettoni',
       empty: 'No panettone selected',
-      cta: 'Send reservation',
+      cta: 'Reserve & pick up',
       sending: 'Sending…',
-      note: 'Pick-up is at Josè, Via Nazionale 414, Torre del Greco. Rather call?',
-      call: 'Call us',
+      note: 'Pick-up is at Josè, Via Nazionale 414, Torre del Greco.',
+      call: 'or call',
       bar: 'Reserve',
       form: {
         name: 'Full name',
@@ -651,6 +651,9 @@ const i18nForScript = JSON.stringify({
               <span data-submit-label>{t.order.cta}</span>
               <span class="pn-btn__arrow" aria-hidden="true">→</span>
             </button>
+            <p class="pn-form__call">
+              {t.order.call} <a href={PANETTONI_ORDER_URL}>{PANETTONI_PHONE}</a>
+            </p>
             <p class="pn-form__privacy">{t.order.form.privacy}</p>
           </form>
           <div class="pn-done" data-order-done hidden tabindex="-1">
@@ -660,7 +663,7 @@ const i18nForScript = JSON.stringify({
             <button type="button" class="pn-link pn-done__again" data-order-again>{t.order.done.again}</button>
           </div>
           <p class="pn-summary__note">
-            {t.order.note} <a href={PANETTONI_ORDER_URL}>{t.order.call} · {PANETTONI_PHONE}</a>
+            {t.order.note}
           </p>
         </div>
       </div>
@@ -2146,6 +2149,18 @@ const i18nForScript = JSON.stringify({
     line-height: 1.5;
     opacity: 0.75;
     text-align: center;
+  }
+  .pn-form__call {
+    margin-top: 0.7rem;
+    text-align: center;
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+  .pn-form__call a {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
   }
   .pn-summary__note a {
     font-weight: 700;
