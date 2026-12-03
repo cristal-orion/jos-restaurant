@@ -1,0 +1,479 @@
+---
+/**
+ * Pagina di ringraziamento dopo la prenotazione dei panettoni (/panettoni/grazie).
+ * Ci si arriva dal modulo di PanettoniContent.astro dopo l'invio riuscito al CRM.
+ * Il riepilogo dell'ordine arriva da sessionStorage (chiave `pn-order-done`,
+ * scritta dal modulo): se manca (pagina aperta a mano) resta solo il messaggio.
+ * Stesso tema della landing (palette del packaging, Noto Serif Display + Karla).
+ * noindex: non va in sitemap.
+ */
+import Base from '../../layouts/Base.astro';
+import LogoJose from '../LogoJose.astro';
+import CreditTwobee from '../CreditTwobee.astro';
+import { localizedPath, type Locale } from '../../i18n/utils';
+import { PANETTONI_ORDER_URL, PANETTONI_PHONE } from '../../consts';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+
+const dict = {
+  it: {
+    meta: {
+      title: 'Prenotazione ricevuta | I Panettoni di Josè',
+      description: 'Abbiamo ricevuto la tua prenotazione dei Panettoni di Josè. Ti ricontattiamo a breve per confermare ordine e ritiro.',
+    },
+    back: 'Torna ai panettoni',
+    eyebrow: 'Prenotazione ricevuta',
+    heading: 'Grazie!',
+    headingName: 'Grazie, {name}!',
+    body: 'Ti abbiamo mandato un’email con il riepilogo. Ti ricontattiamo a breve per confermare l’ordine e il ritiro.',
+    recap: 'Il tuo ordine',
+    total: 'Totale',
+    pickup: 'Ritiro',
+    where: 'Il ritiro è da Josè, in Via Nazionale 414 a Torre del Greco.',
+    cta: 'Torna ai panettoni',
+    ctaJose: 'Scopri Josè Restaurant',
+    call: 'Per qualsiasi cosa chiamaci al',
+  },
+  en: {
+    meta: {
+      title: 'Reservation received | I Panettoni di Josè',
+      description: 'We received your Panettoni di Josè reservation. We’ll get back to you shortly to confirm the order and the pick-up.',
+    },
+    back: 'Back to the panettoni',
+    eyebrow: 'Reservation received',
+    heading: 'Thank you!',
+    headingName: 'Thank you, {name}!',
+    body: 'We sent you an email with the summary. We’ll get back to you shortly to confirm the order and the pick-up.',
+    recap: 'Your order',
+    total: 'Total',
+    pickup: 'Pick-up',
+    where: 'Pick-up is at Josè, Via Nazionale 414, Torre del Greco.',
+    cta: 'Back to the panettoni',
+    ctaJose: 'Discover Josè Restaurant',
+    call: 'For anything, call us on',
+  },
+} as const;
+
+const t = dict[lang];
+
+const homeHref = localizedPath(lang, new URL('/', Astro.site));
+const joseHref = localizedPath(lang, new URL('/jose', Astro.site));
+const panettoniHref = localizedPath(lang, new URL('/panettoni', Astro.site));
+---
+
+<Base title={t.meta.title} description={t.meta.description} bodyClass="pn-body" lang={lang} noindex>
+  <Fragment slot="head">
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,500;0,700;1,400&family=Noto+Serif+Display:ital,wdth,wght@0,62.5..100,300..800;1,62.5..100,300..800&display=swap"
+    />
+  </Fragment>
+
+  <header class="pg-header">
+    <a href={homeHref} class="pg-brand" aria-label="Villa Guerra & Josè — home">
+      <span class="pg-brand__vg">Villa Guerra &amp;</span>
+      <LogoJose class="pg-brand__logo" />
+    </a>
+    <a href={panettoniHref} class="pg-back"><span aria-hidden="true">←</span> {t.back}</a>
+  </header>
+
+  <main class="pg-main">
+    <div class="pg-stage" aria-hidden="true">
+      <img class="pg-pt pg-pt--dante" src="/images/panettone-dante-480.webp" width="480" height="435" alt="" />
+      <img class="pg-pt pg-pt--sisina" src="/images/panettone-sisina-480.webp" width="480" height="466" alt="" />
+      <img class="pg-pt pg-pt--cratere" src="/images/panettone-cratere-480.webp" width="480" height="462" alt="" />
+    </div>
+
+    <p class="pg-eyebrow">{t.eyebrow}</p>
+    <h1 class="pg-title" data-heading data-tpl={t.headingName}>{t.heading}</h1>
+    <p class="pg-body">{t.body}</p>
+
+    <section class="pg-card" data-recap hidden aria-labelledby="pg-recap-title">
+      <h2 id="pg-recap-title" class="pg-card__title">{t.recap}</h2>
+      <ul class="pg-card__list" data-recap-list></ul>
+      <p class="pg-card__line pg-card__line--pickup" data-recap-pickup hidden>
+        <span>{t.pickup}</span>
+        <strong data-recap-pickup-value></strong>
+      </p>
+      <p class="pg-card__line pg-card__line--total">
+        <span>{t.total}</span>
+        <strong data-recap-total></strong>
+      </p>
+    </section>
+
+    <p class="pg-where">{t.where}</p>
+
+    <div class="pg-ctas">
+      <a href={panettoniHref} class="pg-btn">{t.cta} <span aria-hidden="true">→</span></a>
+      <a href={joseHref} class="pg-link">{t.ctaJose}</a>
+    </div>
+
+    <p class="pg-call">{t.call} <a href={PANETTONI_ORDER_URL}>{PANETTONI_PHONE}</a></p>
+  </main>
+
+  <footer class="pg-footer">
+    <p>Via Nazionale, 414 — 80059 Torre del Greco (NA)</p>
+    <CreditTwobee lang={lang} />
+  </footer>
+
+  <script>
+    // Riepilogo lasciato dal modulo della landing. Letto una volta e cancellato,
+    // così ricaricando la pagina non resta un ordine "vecchio".
+    type Done = { nome?: string; items?: [string, number][]; total?: string; pickup?: string };
+    let done: Done | null = null;
+    try {
+      done = JSON.parse(sessionStorage.getItem('pn-order-done') || 'null');
+    } catch {
+      done = null;
+    }
+
+    if (done) {
+      const heading = document.querySelector<HTMLElement>('[data-heading]');
+      const first = (done.nome || '').trim().split(/\s+/)[0];
+      if (heading && first) heading.textContent = heading.dataset.tpl!.replace('{name}', first);
+
+      const card = document.querySelector<HTMLElement>('[data-recap]');
+      const list = document.querySelector<HTMLElement>('[data-recap-list]');
+      if (card && list && done.items?.length) {
+        for (const [name, qty] of done.items) {
+          const li = document.createElement('li');
+          const q = document.createElement('span');
+          q.className = 'pg-card__qty';
+          q.textContent = `${qty} ×`;
+          const n = document.createElement('span');
+          n.textContent = `Panettone ${name}`;
+          li.append(q, n);
+          list.append(li);
+        }
+        document.querySelector('[data-recap-total]')!.textContent = done.total || '';
+        if (done.pickup) {
+          const d = new Date(`${done.pickup}T12:00:00`);
+          const label = Number.isNaN(d.getTime())
+            ? done.pickup
+            : d.toLocaleDateString(document.documentElement.lang, { weekday: 'long', day: 'numeric', month: 'long' });
+          document.querySelector('[data-recap-pickup-value]')!.textContent = label;
+          document.querySelector<HTMLElement>('[data-recap-pickup]')!.hidden = false;
+        }
+        card.hidden = false;
+      }
+      try {
+        sessionStorage.removeItem('pn-order-done');
+      } catch {
+        /* niente */
+      }
+    }
+  </script>
+</Base>
+
+<style>
+  :global(.pn-body) {
+    --base: #351510;
+    --choc: #4f291c;
+    --wine: #65121d;
+    --wine-deep: #59101f;
+    --apricot: #efb058;
+    --cream: #eff0c9;
+    --cream-70: rgb(239 240 201 / 0.72);
+    --cream-15: rgb(239 240 201 / 0.15);
+    --f-display: 'Noto Serif Display', 'Libre Caslon Text', serif;
+    --f-body: 'Karla', 'Inter', system-ui, sans-serif;
+    --ease-back: cubic-bezier(0.34, 1.4, 0.5, 1);
+    background: var(--base);
+    color: var(--cream);
+    font-family: var(--f-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  :global(.pn-body ::selection) {
+    background: var(--apricot);
+    color: var(--base);
+  }
+
+  /* ---------- header ---------- */
+  .pg-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 72px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--cream-15);
+  }
+  .pg-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--cream);
+    white-space: nowrap;
+  }
+  .pg-brand__vg {
+    font-family: 'Libre Caslon Text', serif;
+    font-size: 1rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .pg-brand :global(.pg-brand__logo) {
+    height: 1.9rem;
+    width: auto;
+  }
+  .pg-back {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cream-70);
+    white-space: nowrap;
+    transition: color 0.3s;
+  }
+  .pg-back:hover {
+    color: var(--apricot);
+  }
+  @media (max-width: 480px) {
+    .pg-brand__vg {
+      display: none;
+    }
+  }
+
+  /* ---------- contenuto ---------- */
+  .pg-main {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 3rem 16px 5rem;
+    text-align: center;
+  }
+  .pg-stage {
+    position: relative;
+    height: clamp(9rem, 34vw, 13rem);
+    margin: 0 auto 2.2rem;
+    max-width: 26rem;
+  }
+  .pg-pt {
+    position: absolute;
+    bottom: 0;
+    height: auto;
+    filter: drop-shadow(0 18px 18px rgb(0 0 0 / 0.4));
+  }
+  .pg-pt--sisina {
+    left: 50%;
+    width: 46%;
+    translate: -50% 0;
+    z-index: 2;
+  }
+  .pg-pt--dante {
+    left: 2%;
+    width: 36%;
+    rotate: -7deg;
+  }
+  .pg-pt--cratere {
+    right: 2%;
+    width: 36%;
+    rotate: 7deg;
+  }
+
+  .pg-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--apricot);
+  }
+  .pg-title {
+    margin-top: 0.8rem;
+    font-family: var(--f-display);
+    font-variation-settings: 'wdth' 62.5;
+    font-weight: 700;
+    font-size: clamp(3rem, 12vw, 5.4rem);
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+  }
+  .pg-body {
+    margin: 1.2rem auto 0;
+    max-width: 32rem;
+    font-size: 1.06rem;
+    line-height: 1.65;
+    color: var(--cream-70);
+  }
+
+  /* riepilogo: stesso riquadro crema del modulo nella landing */
+  .pg-card {
+    margin: 2.2rem auto 0;
+    max-width: 28rem;
+    padding: 1.5rem;
+    border-radius: 22px;
+    background: var(--cream);
+    color: var(--base);
+    text-align: left;
+  }
+  .pg-card[hidden] {
+    display: none;
+  }
+  .pg-card__title {
+    font-family: var(--f-display);
+    font-variation-settings: 'wdth' 62.5;
+    font-weight: 700;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--wine);
+  }
+  .pg-card__list {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 1.02rem;
+  }
+  .pg-card__list :global(li) {
+    display: flex;
+    gap: 0.6rem;
+  }
+  .pg-card__list :global(.pg-card__qty) {
+    min-width: 2.2rem;
+    font-weight: 700;
+  }
+  .pg-card__line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgb(53 21 16 / 0.15);
+  }
+  .pg-card__line[hidden] {
+    display: none;
+  }
+  .pg-card__line span {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .pg-card__line--pickup strong::first-letter {
+    text-transform: uppercase;
+  }
+  .pg-card__line--total strong {
+    font-family: var(--f-display);
+    font-variation-settings: 'wdth' 62.5;
+    font-size: 1.8rem;
+    line-height: 1;
+  }
+
+  .pg-where {
+    margin-top: 1.6rem;
+    font-size: 0.95rem;
+    color: var(--cream-70);
+  }
+
+  .pg-ctas {
+    margin-top: 2.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem 1.6rem;
+  }
+  .pg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 999px;
+    background: var(--apricot);
+    color: var(--base);
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 1.05rem 1.7rem;
+    transition:
+      background-color 0.3s,
+      transform 0.3s;
+  }
+  .pg-btn:hover {
+    background: var(--cream);
+    transform: translateY(-2px);
+  }
+  .pg-link {
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.75rem 0.25rem;
+    border-bottom: 1px solid var(--cream-15);
+    transition: border-color 0.3s;
+  }
+  .pg-link:hover {
+    border-color: var(--apricot);
+  }
+
+  .pg-call {
+    margin-top: 2.4rem;
+    font-size: 0.9rem;
+    color: var(--cream-70);
+  }
+  .pg-call a {
+    font-weight: 700;
+    color: var(--cream);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .pg-footer {
+    background: #24100c;
+    padding: 2rem 16px;
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: rgb(239 240 201 / 0.45);
+    text-align: center;
+  }
+
+  /* entrata leggera, solo se il sistema non chiede meno movimento */
+  @media (prefers-reduced-motion: no-preference) {
+    .pg-pt {
+      animation: pg-rise 0.9s var(--ease-back) both;
+    }
+    .pg-pt--dante {
+      animation-delay: 0.12s;
+    }
+    .pg-pt--cratere {
+      animation-delay: 0.24s;
+    }
+    .pg-eyebrow,
+    .pg-title,
+    .pg-body,
+    .pg-card,
+    .pg-where,
+    .pg-ctas,
+    .pg-call {
+      animation: pg-fade 0.7s ease-out both;
+      animation-delay: 0.3s;
+    }
+  }
+  @keyframes pg-rise {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+  }
+  @keyframes pg-fade {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .pg-header {
+      height: 84px;
+      padding: 0 48px;
+    }
+    .pg-main {
+      padding-top: 4.5rem;
+    }
+  }
+</style>

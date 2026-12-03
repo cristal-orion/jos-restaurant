@@ -174,11 +174,6 @@ const dict = {
         fields: 'Compila nome, telefono ed email.',
         generic: 'Invio non riuscito. Riprova tra poco oppure chiamaci.',
       },
-      done: {
-        title: 'Grazie, prenotazione ricevuta!',
-        body: 'Ti abbiamo mandato un’email con il riepilogo. Ti ricontattiamo a breve per confermare l’ordine e il ritiro.',
-        again: 'Fai un’altra prenotazione',
-      },
     },
     footer: {
       taglineLine1: "Due anime, un'unica terra.",
@@ -287,11 +282,6 @@ const dict = {
         fields: 'Please fill in name, phone and email.',
         generic: 'Sending failed. Try again shortly or give us a call.',
       },
-      done: {
-        title: 'Thank you, reservation received!',
-        body: 'We sent you an email with the summary. We’ll get back to you shortly to confirm the order and the pick-up.',
-        again: 'Make another reservation',
-      },
     },
     footer: {
       taglineLine1: 'Two souls, one land.',
@@ -321,6 +311,7 @@ const tenutaHref = localizedPath(lang, new URL('/tenuta', Astro.site));
 const festeHref = localizedPath(lang, new URL('/feste', Astro.site));
 const panettoniHref = localizedPath(lang, new URL('/panettoni', Astro.site));
 const cookiePolicyHref = localizedPath(lang, new URL('/cookie-policy', Astro.site));
+const grazieHref = localizedPath(lang, new URL('/panettoni/grazie', Astro.site));
 
 const srcset = (img: string) => `/images/${img}-480.webp 480w, /images/${img}.webp 900w`;
 
@@ -657,7 +648,7 @@ const i18nForScript = JSON.stringify({
             <span class="pn-summary__count" data-count>{t.order.empty}</span>
             <span class="pn-summary__total" data-total>{t.price(0)}</span>
           </div>
-          <form class="pn-form" data-order-form data-crm-url={crmUrl} novalidate>
+          <form class="pn-form" data-order-form data-crm-url={crmUrl} data-redirect={grazieHref} novalidate>
             <input type="hidden" name="lang" value={lang} />
             <!-- Campo trappola per i bot: invisibile, se è compilato il pannello scarta l'ordine. -->
             <div class="pn-form__trap" aria-hidden="true">
@@ -696,12 +687,6 @@ const i18nForScript = JSON.stringify({
             </p>
             <p class="pn-form__privacy">{t.order.form.privacy}</p>
           </form>
-          <div class="pn-done" data-order-done hidden tabindex="-1">
-            <p class="pn-done__title">{t.order.done.title}</p>
-            <p class="pn-done__recap" data-done-recap></p>
-            <p>{t.order.done.body}</p>
-            <button type="button" class="pn-link pn-done__again" data-order-again>{t.order.done.again}</button>
-          </div>
           <p class="pn-summary__note">
             {t.order.note}
           </p>
@@ -933,8 +918,7 @@ const i18nForScript = JSON.stringify({
       // form-urlencoded = richiesta "semplice": niente preflight CORS (come il
       // modulo eventi del sito). Le quantità viaggiano come qty_<gusto>.
       const form = order.querySelector<HTMLFormElement>('[data-order-form]');
-      const done = order.querySelector<HTMLElement>('[data-order-done]');
-      if (form && done) {
+      if (form) {
         const errorEl = form.querySelector<HTMLElement>('[data-form-error]')!;
         const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
         const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
@@ -978,17 +962,25 @@ const i18nForScript = JSON.stringify({
               const msg = document.documentElement.lang === 'it' && data.error ? data.error : i18n.errors.generic;
               throw Object.assign(new Error(msg), { name: 'OrderError' });
             }
-            const recap = Object.entries(state)
+            // Riepilogo per la pagina di ringraziamento (/panettoni/grazie), che lo
+            // legge da sessionStorage e lo cancella.
+            const items = Object.entries(state)
               .filter(([, v]) => v > 0)
-              .map(([k, v]) => `${v} × ${order.querySelector(`[data-row="${k}"] .pn-row__name`)?.textContent ?? k}`)
-              .join(' · ');
-            done.querySelector('[data-done-recap]')!.textContent = `${recap} — ${fmt(pieces * price)}`;
+              .map(([k, v]) => [order.querySelector(`[data-row="${k}"] .pn-row__name`)?.textContent ?? k, v]);
+            const fd = new FormData(form);
+            try {
+              sessionStorage.setItem(
+                'pn-order-done',
+                JSON.stringify({ nome: fd.get('nome'), items, total: fmt(pieces * price), pickup: fd.get('ritiro') || '' }),
+              );
+            } catch {
+              /* senza storage la pagina mostra solo il messaggio */
+            }
             for (const k of Object.keys(state)) state[k] = 0;
             render();
             form.reset();
-            form.hidden = true;
-            done.hidden = false;
-            done.focus();
+            window.location.href = form.dataset.redirect!;
+            return;
           } catch (err) {
             // Errore di rete ("Failed to fetch"): messaggio generico, non quello del browser.
             showError(err instanceof Error && err.name === 'OrderError' ? err.message : i18n.errors.generic);
@@ -998,11 +990,6 @@ const i18nForScript = JSON.stringify({
           }
         });
 
-        order.querySelector('[data-order-again]')?.addEventListener('click', () => {
-          done.hidden = true;
-          form.hidden = false;
-          order.querySelector<HTMLElement>('.pn-order__list')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-        });
       }
 
       // La barra resta nascosta in cima e quando la sezione prenota è già a schermo.
@@ -2261,7 +2248,6 @@ const i18nForScript = JSON.stringify({
 
   /* --- modulo dati del cliente (dentro il riquadro crema) --- */
   .pn-form[hidden],
-  .pn-done[hidden],
   .pn-form__error[hidden] {
     display: none;
   }
@@ -2348,33 +2334,6 @@ const i18nForScript = JSON.stringify({
     font-size: 0.8rem;
     opacity: 0.6;
     text-align: center;
-  }
-  .pn-done {
-    border-top: 1px solid rgb(53 21 16 / 0.15);
-    padding-top: 1.4rem;
-    text-align: center;
-    line-height: 1.55;
-  }
-  .pn-done:focus {
-    outline: none;
-  }
-  .pn-done__title {
-    font-family: var(--f-display);
-    font-variation-settings: 'wdth' 62.5;
-    font-weight: 700;
-    font-size: 2rem;
-    line-height: 1;
-    color: var(--wine);
-    margin-bottom: 0.6rem;
-  }
-  .pn-done__recap {
-    font-weight: 700;
-    margin-bottom: 0.4rem;
-  }
-  .pn-done .pn-done__again {
-    margin-top: 0.8rem;
-    color: var(--base);
-    border-color: rgb(53 21 16 / 0.3);
   }
   @media (min-width: 640px) {
     .pn-form__grid {
